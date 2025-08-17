@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matrix Geburtstagseinladung</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: black;
+      color: #0F0;
+      font-family: 'Courier New', monospace;
+    }
+    canvas {
+      display: block;
+    }
+    #message {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      white-space: pre;
+      color: #0F0;
+      text-align: center;
+    }
+    .cursor {
+      display: inline-block;
+      margin-left: 2px;
+      animation: blink 1s step-start infinite;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+    .capsules {
+      position: absolute;
+      top: 55%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      gap: 40px;
+    }
+    .capsule {
+      padding: 15px 30px;
+      border-radius: 50px;
+      font-size: 20px;
+      font-family: 'Courier New', monospace;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+    .capsule.red {
+      background: #6B0000;
+    }
+    .capsule.blue {
+      background: #00006B;
+    }
+    .capsule.show {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+    .popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: black;
+      color: #0F0;
+      border: 2px solid #0F0;
+      padding: 20px;
+      font-size: 20px;
+      white-space: pre-line;
+      z-index: 1000;
+      max-width: 80%;
+      text-align: center;
+    }
+    .close-btn {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background: #0F0;
+      color: black;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <div id="message" style="display:none;">
+    <span id="typed"></span><span id="cursor" class="cursor">█</span>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+
+    canvas.height = window.innerHeight;
+    canvas.width = window.innerWidth;
+
+    let chars = '20';
+    const fontSize = 14;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = [];
+
+    for (let x = 0; x < columns; x++) {
+      drops[x] = -Math.floor(Math.random() * canvas.height / fontSize);
+    }
+
+    let age = 20;
+    let fadingOut = false;
+    let fadeAlpha = 1.0;
+    let currentSpeed = 100;
+
+    let updateInterval = setInterval(() => {
+      if (age < 30) {
+        age++;
+        chars = String(age);
+      } else if (age === 30) {
+        chars = "30";
+        clearInterval(updateInterval);
+
+        clearInterval(animationLoop);
+        currentSpeed = 200;
+        animationLoop = setInterval(draw, currentSpeed);
+
+        setTimeout(() => {
+          fadingOut = true;
+        }, 4000);
+      }
+    }, 2000);
+
+    function draw() {
+      ctx.fillStyle = `rgba(0, 0, 0, 0.05)`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = fontSize + 'px monospace';
+      ctx.fillStyle = `rgba(0, 255, 0, ${fadeAlpha})`;
+
+      for (let i = 0; i < drops.length; i++) {
+        if (drops[i] >= 0) {
+          const text = chars.charAt(Math.floor(Math.random() * chars.length));
+          ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        }
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = -Math.floor(Math.random() * canvas.height / fontSize);
+        }
+        drops[i]++;
+      }
+
+      if (fadingOut) {
+        fadeAlpha -= 0.02;
+        if (fadeAlpha <= 0) {
+          fadeAlpha = 0;
+          clearInterval(animationLoop);
+          ctx.fillStyle = 'black';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          setTimeout(screenGlitch, 200);
+        }
+      }
+    }
+
+    let animationLoop = setInterval(draw, currentSpeed);
+
+    window.addEventListener('resize', () => {
+      canvas.height = window.innerHeight;
+      canvas.width = window.innerWidth;
+      const newColumns = Math.floor(canvas.width / fontSize);
+      while (drops.length < newColumns) {
+        drops.push(-Math.floor(Math.random() * canvas.height / fontSize));
+      }
+      while (drops.length > newColumns) {
+        drops.pop();
+      }
+    });
+
+    function screenGlitch() {
+      let glitchFrames = 0;
+      const glitchInterval = setInterval(() => {
+        glitchFrames++;
+
+        const dx = Math.random() * 20 - 10;
+        const dy = Math.random() * 20 - 10;
+        const scaleX = 1 + (Math.random() * 0.05 - 0.025);
+        const scaleY = 1 + (Math.random() * 0.05 - 0.025);
+
+        ctx.setTransform(scaleX, 0, 0, scaleY, dx, dy);
+        ctx.fillStyle = 'black';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = '#0F0';
+        for (let i = 0; i < 10; i++) {
+          const y = Math.random() * canvas.height;
+          ctx.fillRect(0, y, canvas.width, 1);
+        }
+
+        ctx.fillStyle = 'rgba(255,255,255,' + Math.random() + ')';
+        for (let i = 0; i < 50; i++) {
+          const x = Math.random() * canvas.width;
+          const y = Math.random() * canvas.height;
+          ctx.fillRect(x, y, 2, 2);
+        }
+
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+        if (glitchFrames > 5) {
+          clearInterval(glitchInterval);
+          ctx.fillStyle = 'black';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          showMessageWithCursor("YOU WERE CHOSEN...", () => {
+            setTimeout(() => {
+              showMessageWithCursor("06.12.2025...", () => {
+                document.getElementById('message').style.display = 'none';
+                setTimeout(() => {
+                  showMessageWithCursor("YOUR CHOICE...", () => {
+                    setTimeout(showCapsules, 1000);
+                  });
+                }, 300);
+              });
+            }, 4000);
+          });
+        }
+      }, 50);
+    }
+
+    function showMessageWithCursor(text, callback) {
+      const messageDiv = document.getElementById('message');
+      const typedSpan = document.getElementById('typed');
+      const cursor = document.getElementById('cursor');
+
+      messageDiv.style.display = 'block';
+      typedSpan.textContent = "";
+      cursor.style.display = 'inline-block';
+      let index = 0;
+
+      function typeChar() {
+        if (index < text.length) {
+          typedSpan.textContent += text.charAt(index);
+          index++;
+          setTimeout(typeChar, 50);
+        } else {
+          setTimeout(() => {
+            if (callback) callback();
+          }, 4000);
+        }
+      }
+      typeChar();
+    }
+
+    function showCapsules() {
+      const capsulesDiv = document.createElement('div');
+      capsulesDiv.className = 'capsules';
+      capsulesDiv.innerHTML = `
+        <div class="capsule red">INFO</div>
+        <div class="capsule blue">OUT</div>
+      `;
+      document.body.appendChild(capsulesDiv);
+
+      setTimeout(() => {
+        capsulesDiv.querySelectorAll('.capsule').forEach(capsule => {
+          capsule.classList.add('show');
+        });
+      }, 100);
+
+      capsulesDiv.querySelector('.red').addEventListener('click', () => {
+        showPopup();
+      });
+      capsulesDiv.querySelector('.blue').addEventListener('click', () => {
+        window.close();
+      });
+    }
+
+    function showPopup() {
+      const popup = document.createElement('div');
+      popup.className = 'popup';
+      popup.innerHTML = `
+        DU HAST DICH FÜR DIE ROTE KAPSEL ENTSCHIEDEN.<br><br>
+        ICH FREUE MICH, DASS DU TEIL MEINER 30ER FEIER WIRST.<br><br>
+        THE 30 HAS YOU<br>
+        DATUM: 06.12.2025<br>
+        ORT: PINK ELEPHANT<br>
+        START: 18:30<br>
+        <button class="close-btn" id="closePopup">SCHLIESSEN</button>
+      `;
+      document.body.appendChild(popup);
+
+      document.getElementById('closePopup').addEventListener('click', () => {
+        popup.remove();
+      });
+    }
+  </script>
+</body>
+</html>
